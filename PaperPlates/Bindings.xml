@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="PAPERPLATES_MOB" header="PAPERPLATES" category="ADDONS">
+		PaperPlates_OpenMobPanel()
+	</Binding>
+	<Binding name="PAPERPLATES_EDITOR" category="ADDONS">
+		PaperPlates_OpenEditor()
+	</Binding>
+</Bindings>

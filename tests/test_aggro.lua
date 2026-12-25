@@ -1,0 +1,213 @@
+-- Aggro : ce qu'on voit (couleur de la barre, bande, texte, lueur) selon la menace. Dans le style « Net », le seul qui montre tout
+-- à la fois ; les autres styles sont dans test_styles.lua. Les couleurs sont lues dans les réglages.
+local GOOD, WARN, BAD, OTHER, LOOSE, HOSTILE
+local function net(S)
+    S.Old("clean")
+    local c = S.A.cfg.aggro.colors
+    GOOD, WARN, BAD, OTHER, LOOSE = S.RGB(c.good), S.RGB(c.warn), S.RGB(c.bad), S.RGB(c.other), S.RGB(c.loose)
+    HOSTILE = S.RGB(S.A.cfg.colors.hostile)
+end
+
+local function start(role, opt, db)
+    local S = Sim(opt)
+    S.Login(db, { role = role })
+    net(S)
+    S.A.cfg.elements.aggroText.on = true
+    S.A:SettingsChanged()
+    S.Group("party", 5, { party1 = "TANK" })
+    S.Combat(true)
+    return S
+end
+local function mob(S, threat, more)
+    local m = { name = "A", combat = true, threat = threat }
+    for k, v in pairs(more or {}) do m[k] = v end
+    local t = S.Add(m) S.Advance(0.3)
+    return t, m
+end
+local function check(S, t, bar, band, text, glow, m)
+    local w = S.W(t)
+    m = m or ""
+    eq(S.Color(w.health), bar, m .. " barre de vie")
+    eq(S.Visible(w.aggro) and S.Color(w.aggro) or nil, band, m .. " bande")
+    eq(S.Text(w.aggroText), text or "", m .. " texte") eq(S.Visible(w.body.halo), glow or false, m .. " lueur")
+end
+local function me(state, scaled, lead) return { state = state, scaled = scaled, lead = lead } end
+
+Test("DPS : tous les cas", function()
+    local S = start("dps")
+    local t, m = mob(S)
+    check(S, t, HOSTILE, nil, "", false, "pas sur la liste")
+    local function is(threat, ...) m.threat = threat S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) check(S, t, ...) end
+    is({ player = me(0, 35), party1 = me(3, 100) }, HOSTILE, GOOD, "35%", false, "calme")
+    is({ player = me(1, 105), party1 = me(2, 100) }, WARN, WARN, "105%", false, "haute")
+    is({ player = me(3, 100) }, BAD, BAD, "100%", true, "j'ai l'aggro")
+    is({ player = me(2, 100) }, BAD, BAD, "100%", true, "j'ai l'aggro, fragile")
+    is(nil, HOSTILE, nil, "", false, "sorti")
+end)
+
+Test("DPS : seuil lisible par la cible", function()
+    local S = start("dps")
+    local t, m = mob(S, { player = me(0, 85), party1 = me(3, 100) })
+    S.Target(t) S.Advance(0.3)
+    check(S, t, WARN, WARN, "85%", false, "au-dessus de 80")
+    m.threat.player.scaled = 79 S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) check(S, t, HOSTILE, GOOD, "79%")
+    S.A.cfg.aggro.warnAt = 70 S.A:SettingsChanged() S.Advance(0.3) check(S, t, WARN, WARN, "79%", false, "seuil baissé")
+end)
+
+Test("DPS : pourcentage secret, la barre superposée se remplit au seuil", function()
+    local S = start("dps")
+    local t, m = mob(S, { player = me(0, 60), party1 = me(3, 100) })
+    local w = S.W(t)
+    eq(S.IsSecret(w.aggro._value), true, "secret par la plaque")
+    eq(math.abs(S.Fill(w.aggro) - 0.6) < 0.001, true, "bande remplie") eq(S.Visible(w.aggro.over), true) eq(S.Fill(w.aggro.over), 0, "sous le seuil")
+    m.threat.player.scaled = 90 S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3)
+    eq(S.Fill(w.aggro.over), 1, "au-dessus : pleine") eq(S.Color(w.aggro.over), WARN)
+    m.threat.player = me(3, 100) S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) eq(S.Visible(w.aggro.over), false, "plus besoin")
+end)
+
+Test("DPS : pas sur le tank, après 0,5 s seulement", function()
+    local S = start("dps")
+    local t, m = mob(S, { party1 = me(3, 100) })
+    check(S, t, HOSTILE, nil, "", false, "sur le tank")
+    m.threat = { party2 = me(3, 100), party1 = me(0, 50) } S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE")
+    S.Advance(0.3) check(S, t, HOSTILE, nil, "", false, "trop tôt")
+    S.Advance(0.6) check(S, t, LOOSE, LOOSE, "Pas sur le tank", true)
+    m.threat = { party1 = me(3, 100) } S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) check(S, t, HOSTILE, nil, "")
+    m.threat = { party2 = me(3, 100) } S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.2)
+    m.threat = { party1 = me(3, 100) } S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(1) check(S, t, HOSTILE, nil, "", false, "passage bref")
+    S.A.cfg.aggro.loose = false S.A:SettingsChanged() m.threat = { party2 = me(3, 100) } S.Advance(2) check(S, t, HOSTILE, nil, "", false, "réglage éteint")
+end)
+
+Test("DPS : jamais « pas sur le tank » sans tank connu, rôles secrets, mob hors combat", function()
+    local S = start("dps")
+    S.Group("party", 5, {}) local t, m = mob(S, { party2 = me(3, 100) }) S.Advance(2) check(S, t, HOSTILE, nil, "", false, "sans tank")
+    S.hideRoles = true S.Group("party", 5, { party1 = "TANK" }) S.Advance(2) check(S, t, HOSTILE, nil, "", false, "rôles secrets")
+    S.hideRoles = false m.combat = false S.Group("party", 5, { party1 = "TANK" }) S.Advance(2) check(S, t, HOSTILE, nil, "", false, "mob hors combat")
+    m.combat, m.hideCombat = true, true S.Advance(2) check(S, t, HOSTILE, nil, "", false, "combat secret")
+end)
+
+Test("tank : tous les cas", function()
+    local S = start("tank")
+    local t, m = mob(S, { player = me(3, 100, 0) })
+    check(S, t, GOOD, GOOD, "100%", false, "tenu")
+    local function is(threat, ...) m.threat = threat S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) check(S, t, ...) end
+    is({ player = me(3, 100, 1), party2 = me(0, 95) }, WARN, WARN, "100%", false, "l'avance fond (signal du jeu)")
+    is({ player = me(2, 100, 1) }, WARN, WARN, "100%", false, "fragile")
+    is({ player = me(0, 60), party2 = me(3, 100) }, BAD, BAD, "PERDU 60%", true, "perdu")
+    is({ player = me(0, 60), party1 = me(3, 100) }, OTHER, OTHER, "60%", false, "l'autre tank")
+    is({ party2 = me(3, 100) }, BAD, BAD, "PERDU", true, "échappé, je ne suis pas dessus")
+    m.threat = { party1 = me(3, 100) } S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) eq(S.Color(S.W(t).health), OTHER, "l'autre tank, sans moi")
+end)
+
+Test("tank, mob calmement tenu par l'autre tank et moi hors de sa liste : le texte d'aggro affiche « ! »", function()
+    local S = start("tank")
+    local t = mob(S, { party1 = me(3, 100) })
+    eq(S.Text(S.W(t).aggroText) ~= "!", true, "pas d'alarme quand tout va bien")
+end)
+
+Test("tank : poursuivant lisible sur la cible", function()
+    local S = start("tank")
+    local t, m = mob(S, { player = me(3, 100, 0), party2 = me(0, 50), party3 = me(0, 70) })
+    S.Target(t) S.Advance(0.3) check(S, t, GOOD, GOOD, "2e 70%")
+    m.threat.party3.scaled = 88 S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.3) check(S, t, WARN, WARN, "2e 88%")
+    S.A.cfg.aggro.second = false S.A:SettingsChanged() S.Advance(0.3) check(S, t, GOOD, GOOD, "100%", false, "réglage éteint")
+end)
+
+Test("état secret : prudence", function()
+    local S = start("dps")
+    local t, m = mob(S, { player = me(0, 50) }, { hideState = true })
+    check(S, t, HOSTILE, GOOD, "50%", false, "la barre superposée prévient") eq(S.Visible(S.W(t).aggro.over), true)
+    S.A.cfg.elements.aggro.on = false S.A:SettingsChanged() S.Advance(0.3) eq(S.Color(S.W(t).health), WARN, "sans bande : orange")
+    S = start("dps")
+    t = mob(S, {}, { hideState = "all" }) check(S, t, HOSTILE, nil, "", false, "le jeu cache tout")
+end)
+
+Test("raid : autre tank, lecture espacée, poursuivant sur la cible seulement", function()
+    local S = start("tank")
+    S.Group("raid", 25, { raid2 = "TANK" }, 5) S.mainTank = "raid3" S.Fire("GROUP_ROSTER_UPDATE")
+    local t, m = mob(S, { player = me(0, 40), raid2 = me(3, 100) }) S.Advance(0.5) check(S, t, OTHER, OTHER, "40%", false, "tank par rôle")
+    m.threat = { player = me(0, 40), raid3 = me(3, 100) } S.Advance(1) check(S, t, OTHER, OTHER, "40%", false, "tank principal")
+    m.threat = { player = me(0, 40), raid7 = me(3, 100) } S.Advance(1) check(S, t, BAD, BAD, "PERDU 40%", true)
+    m.threat = { raid7 = me(3, 100) } S.Advance(1) check(S, t, HOSTILE, nil, "", false, "raid : mob d'un autre groupe")
+    m.threat = { player = me(3, 100, 0), raid7 = me(0, 77) } S.Advance(1) check(S, t, GOOD, GOOD, "100%") S.Target(t) S.Advance(1) check(S, t, GOOD, GOOD, "2e 77%")
+end)
+
+Test("raid DPS : « pas sur le tank » sur la cible seulement", function()
+    local S = start("dps")
+    S.Group("raid", 10, { raid2 = "TANK" }, 5)
+    local t = mob(S, { raid7 = me(3, 100) }) S.Advance(2) check(S, t, HOSTILE, nil, "")
+    S.Target(t) S.Advance(2) check(S, t, LOOSE, LOOSE, "Pas sur le tank", true)
+end)
+
+Test("Not My Aggro : s'il est activé c'est lui, sinon nous", function()
+    local S = Sim({ addons = { NotMyAggro = true } })
+    NotMyAggroDB = { settings = { enabled = true } }
+    S.Login(nil, { role = "dps" }) net(S) S.Group("party", 5, { party1 = "TANK" }) S.Combat(true)
+    local t = mob(S, { player = me(3, 100) })
+    eq(S.Color(S.W(t).health), HOSTILE) eq(S.Visible(S.W(t).aggro), false) eq(PaperPlates_API.ShowsAggro(), false)
+    eq(S.W(t)._events.UNIT_THREAT_LIST_UPDATE, nil, "événement pas demandé") eq(S.calls.UnitThreatSituation, nil, "menace jamais lue")
+    S.Slash("status") eq(S.ChatHas("Not My Aggro"), true)
+    S.Target(t) eq(S.W(t)._strata, S.plates[t]:GetFrameStrata(), "sa bande reste devant notre cible")
+    NotMyAggroDB.settings.enabled = false S.Advance(1)
+    eq(S.W(t)._strata, "LOW", "cible devant les autres")
+    eq(S.Color(S.W(t).health), BAD, "coupé : nous prenons le relais dans le même combat") eq(PaperPlates_API.ShowsAggro(), true)
+    NotMyAggroDB.settings.enabled = true S.Advance(1)
+    eq(S.Color(S.W(t).health), HOSTILE, "remis") eq(S.Visible(S.W(t).aggro), false)
+    S.A.cfg.aggro.on = false S.A:SettingsChanged() S.Advance(1)
+    S.A.cfg.aggro.on = true S.A:SettingsChanged()
+    NotMyAggroDB.settings.enabled = false S.Advance(1)
+    eq(S.Color(S.W(t).health), BAD, "réglage coupé puis remis en combat : le relais marche toujours")
+    NotMyAggroDB = nil
+end)
+
+Test("Not My Aggro installé mais pas chargé", function()
+    local S = start("dps", { addons = { NotMyAggro = false } })
+    check(S, (mob(S, { player = me(3, 100) })), BAD, BAD, "100%", true)
+end)
+
+Test("priorité : couleur de mob contre aggro", function()
+    local S = start("dps", nil, { mobs = { world = { n7 = { 0, 0, 1 } } } })
+    local t, m = mob(S, { player = me(0, 10) }, { npc = 7 })
+    check(S, t, "0.00 0.00 1.00", GOOD, "10%", false, "calme : couleur du mob")
+    m.threat.player = me(3, 100) S.Advance(0.6) check(S, t, BAD, BAD, "100%", true, "urgent : aggro d'abord")
+    S.A.cfg.aggro.priority = "mob" S.A:SettingsChanged() S.Advance(0.3) check(S, t, "0.00 0.00 1.00", BAD, "100%", true, "mob d'abord : bande et lueur restent")
+    S = start("tank", nil, { mobs = { world = { n7 = { 0, 0, 1 } } } })
+    t = mob(S, { player = me(3, 100, 0) }, { npc = 7 }) check(S, t, "0.00 0.00 1.00", GOOD, "100%", false, "tank calme : couleur du mob")
+end)
+
+Test("réglages : couleurs, lueur, barre non colorée, aggro coupée, cible seulement", function()
+    local S = start("dps")
+    local t = mob(S, { player = me(3, 100) })
+    local a = S.A.cfg.aggro
+    a.colors.bad = { 0, 1, 1 } S.A:SettingsChanged() S.Advance(0.3) check(S, t, "0.00 1.00 1.00", "0.00 1.00 1.00", "100%", true)
+    a.glow = false S.A:SettingsChanged() S.Advance(0.3) check(S, t, "0.00 1.00 1.00", "0.00 1.00 1.00", "100%", false)
+    a.healthColor = false S.A:SettingsChanged() S.Advance(0.3) check(S, t, HOSTILE, "0.00 1.00 1.00", "100%")
+    a.targetOnly = true S.A:SettingsChanged() S.Advance(0.3) check(S, t, HOSTILE, nil, "")
+    S.Target(t) S.Advance(0.3) check(S, t, HOSTILE, "0.00 1.00 1.00", "100%") S.Target(nil) S.Advance(0.3) check(S, t, HOSTILE, nil, "")
+    a.targetOnly = false S.A:SettingsChanged() S.Advance(0.3) a.on = false S.A:SettingsChanged() S.Advance(0.3) check(S, t, HOSTILE, nil, "")
+    a.on = true S.A:SettingsChanged() S.Advance(0.3) check(S, t, HOSTILE, "0.00 1.00 1.00", "100%")
+end)
+
+Test("tank ou DPS : le choix se voit tout de suite", function()
+    local S = start("dps")
+    local t = mob(S, { player = me(3, 100, 0) })
+    check(S, t, BAD, BAD, "100%", true) S.Slash("tank") S.Advance(0.3) check(S, t, GOOD, GOOD, "100%") S.Slash("dps") S.Advance(0.3) check(S, t, BAD, BAD, "100%", true)
+end)
+
+Test("seul : menace jamais lue ; groupe quitté : tout s'efface", function()
+    local S = start("dps")
+    local t = mob(S, { player = me(3, 100) }) check(S, t, BAD, BAD, "100%", true)
+    S.Group(nil) S.Advance(0.5) check(S, t, HOSTILE, nil, "")
+    S.ResetCounters()
+    for _ = 1, 20 do S.UnitEvent(t, "UNIT_THREAT_LIST_UPDATE") S.Advance(0.2) end
+    for _, f in ipairs({ "UnitThreatSituation", "UnitDetailedThreatSituation", "UnitThreatLeadSituation" }) do eq(S.calls[f], nil, f) end
+    S.A.cfg.aggro.when = "always" S.A:SettingsChanged() S.Advance(0.3) check(S, t, BAD, BAD, "100%", true, "toujours")
+    S.A.cfg.aggro.where = "instance" S.A:SettingsChanged() S.Advance(0.3) check(S, t, HOSTILE, nil, "", false, "dehors")
+    S.Place("party", 36, "Mortemines") S.Advance(0.3) check(S, t, BAD, BAD, "100%", true, "en donjon")
+end)
+
+Test("fin de combat : l'aggro s'efface même sans événement", function()
+    local S = start("dps")
+    local t, m = mob(S, { player = me(3, 100) })
+    m.threat = nil S.Combat(false) S.Advance(1) check(S, t, HOSTILE, nil, "")
+end)

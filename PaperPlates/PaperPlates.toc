@@ -1,0 +1,27 @@
+## Interface: 16001
+## Title: Paper Plates
+## Notes: Light enemy nameplates with your aggro built in, six styles and mob colors. Built for WoW Forever.
+## Notes-frFR: Plaques ennemies légères, avec ton aggro intégrée, six styles et des couleurs de mobs. Pensé pour WoW Forever.
+## Version: 0.4.2
+## Author: Blaeste
+## IconTexture: Interface\AddOns\PaperPlates\Logo
+## SavedVariables: PaperPlatesDB
+## SavedVariablesPerCharacter: PaperPlatesCharDB
+## AddonCompartmentFunc: PaperPlates_OnCompartmentClick
+## Category: Unit Frames
+## OptionalDeps: NotMyAggro
+
+Locale.lua
+Locales\enUS.lua
+Core.lua
+Styles.lua
+Mobs.lua
+Threat.lua
+Elements.lua
+Marks.lua
+Plate.lua
+Blizzard.lua
+Engine.lua
+Diag.lua
+Slash.lua
+Minimap.lua

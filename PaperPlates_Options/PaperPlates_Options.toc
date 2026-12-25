@@ -1,0 +1,25 @@
+## Interface: 16001
+## Title: Paper Plates Options
+## Notes: Visual editor of Paper Plates. Loaded only when you open it.
+## Notes-frFR: Éditeur visuel de Paper Plates. Chargé seulement quand tu l'ouvres.
+## Version: 0.4.2
+## Author: Blaeste
+## IconTexture: Interface\AddOns\PaperPlates\Logo
+## LoadOnDemand: 1
+## Dependencies: PaperPlates
+## Category: Unit Frames
+
+Locales\enUS.lua
+Facts.lua
+Zone.lua
+Theme.lua
+Share.lua
+Controls.lua
+Text.lua
+Preview.lua
+Editor.lua
+Pages.lua
+StylePage.lua
+ZonePage.lua
+EditMode.lua
+MobPanel.lua
