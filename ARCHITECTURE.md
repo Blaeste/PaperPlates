@@ -1,4 +1,4 @@
-# Paper Plates 0.4.2 : architecture
+# Paper Plates 0.4.3 : architecture
 
 Remplaçant léger des plaques ennemies pour WoW Forever (Interface 16001). Ce document fait foi pour les interfaces.
 

@@ -6,7 +6,7 @@ local A = {}
 ns.A = A
 
 A.TITLE = "Paper Plates"
-A.VERSION = "0.4.2"
+A.VERSION = "0.4.3"
 A.DB_VERSION = 5
 
 local pcall, type = pcall, type

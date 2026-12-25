@@ -65,7 +65,7 @@ function O.Stage(parent, width, height, zoomMax, margin)
         w.fight = isTarget or nil                 -- « Comme cible » : la taille en combat
         w.isTarget = isTarget                     -- avant le reste : le nombre de débuffs en dépend
         Plate:Style(w, cfg)
-        Plate:Fake(w, i, ctx, mob and mob.group)
+        Plate:Fake(w, i, ctx, mob and mob.group, mob ~= nil)
         Plate:Highlight(w, isTarget, true)
         if not mob then return end
         if mob.name and w.on.name then w.name:SetText(mob.name) end

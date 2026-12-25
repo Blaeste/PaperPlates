@@ -224,3 +224,19 @@ Test("un réglage change : les tailles se calculent une fois, pas une fois par p
     local one, many = calls(1), calls(20)
     eq(many <= one + 20, true, "1 plaque : " .. one .. ", 20 plaques : " .. many)
 end)
+
+Test("aperçu d'un mob : sa couleur, jamais celle d'une alerte d'aggro", function()
+    for _, style in ipairs(STYLES) do
+        local S = Sim() S.allowMissing.GetRealZoneText = true
+        local O
+        local real = S.LoadFile
+        S.LoadFile = function(rel, ns) if rel:find("^PaperPlates_Options") then O = ns end return real(rel, ns) end
+        S.Login({ picked = true }) S.Slash("")
+        local stage, cfg = O.Stage(UIParent, 300, 200, 1), S.ns.Styles:New(style)
+        for i = 1, 5 do
+            stage:Draw(cfg, i, false, "world", { name = "Bandit", color = { 0.1, 0.2, 0.3 }, outside = true })
+            eq(stage.w.aggroLevel, nil, style) eq(stage.w.barR, 0.1, style .. " " .. i) eq(stage.w.barB, 0.3, style .. " " .. i)
+            eq(stage.w.body.halo._shown and true or false, false, style)
+        end
+    end
+end)

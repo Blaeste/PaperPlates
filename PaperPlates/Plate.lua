@@ -395,7 +395,8 @@ end
 
 local fake = {}
 -- ctx : lieu dont on montre les couleurs de groupe ("default" si absent). group : forcer un groupe (page Zone).
-function Plate:Fake(w, i, ctx, group)
+-- quiet : sans signal d'aggro, pour que la couleur du mob se voie
+function Plate:Fake(w, i, ctx, group, quiet)
     E.group.Fake(w, i)
     if group then w.id.group = group end
     local color, _, plain = ns.Mobs:GroupColor(ctx or "default", w.id.group, w.cfg.look)
@@ -405,7 +406,7 @@ function Plate:Fake(w, i, ctx, group)
     end
     w.barR, w.groupR = nil, nil
     self:DrawAggro(w, ns.Threat:Fake(i, fake))
-    if not w.cfg.aggro.on then
+    if quiet or not w.cfg.aggro.on then
         w.aggroLevel = nil
         E.health.Border(w)
         w.body.halo:Hide()

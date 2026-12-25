@@ -2,7 +2,7 @@
 ## Title: Paper Plates
 ## Notes: Light enemy nameplates with your aggro built in, six styles and mob colors. Built for WoW Forever.
 ## Notes-frFR: Plaques ennemies légères, avec ton aggro intégrée, six styles et des couleurs de mobs. Pensé pour WoW Forever.
-## Version: 0.4.2
+## Version: 0.4.3
 ## Author: Blaeste
 ## IconTexture: Interface\AddOns\PaperPlates\Logo
 ## SavedVariables: PaperPlatesDB

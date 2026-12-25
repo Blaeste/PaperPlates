@@ -6,7 +6,7 @@
 
 <p align="center"><b>Light enemy nameplates with your aggro built in, for WoW Forever</b></p>
 
-<p align="center">Built for <b>WoW Forever</b> (1.60.1). English and French · v0.4.2</p>
+<p align="center">Built for <b>WoW Forever</b> (1.60.1). English and French · v0.4.3</p>
 
 ---
 

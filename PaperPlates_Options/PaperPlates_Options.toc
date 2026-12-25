@@ -2,7 +2,7 @@
 ## Title: Paper Plates Options
 ## Notes: Visual editor of Paper Plates. Loaded only when you open it.
 ## Notes-frFR: Éditeur visuel de Paper Plates. Chargé seulement quand tu l'ouvres.
-## Version: 0.4.2
+## Version: 0.4.3
 ## Author: Blaeste
 ## IconTexture: Interface\AddOns\PaperPlates\Logo
 ## LoadOnDemand: 1

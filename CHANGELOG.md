@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Fixed: in the Zone tab, the sample nameplate now shows the color you pick for the mob, not an aggro warning.
+
 ## 0.4.2
 
 First public version.
