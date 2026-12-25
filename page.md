@@ -1,4 +1,4 @@
-![Paper Plates, enemy nameplates with threat colors for WoW Forever](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@4f34223c3fd11738a6d8d56d455e2c1725af7382/1-hero.webp)
+![Paper Plates, enemy nameplates with threat colors for WoW Forever](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@ba5324363ff5d9146f8db67d1ea61ca9c0e4ec40/1-hero.webp)
 
 <h2 style="color:#ffd128">Read the pull, not the interface.</h2>
 
@@ -6,15 +6,19 @@
 
 Install it, log in, play. No profile to import and no other addon needed. Allies keep the game's own nameplates.
 
-![Six nameplate styles: Classic, Square, Vertical, Block, Clean and Forge](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@4f34223c3fd11738a6d8d56d455e2c1725af7382/2-styles.webp)
+![Six nameplate styles: Classic, Square, Vertical, Block, Clean and Forge](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@ba5324363ff5d9146f8db67d1ea61ca9c0e4ec40/2-styles.webp)
 
 <p style="text-align:center">Show health as a <strong style="color:#ffd128">number, a percent or both</strong>.</p>
 
-![Threat colors: all good, careful, problem, held by another tank](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@4f34223c3fd11738a6d8d56d455e2c1725af7382/3-aggro.webp)
+![Threat colors: all good, careful, problem, held by another tank](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@ba5324363ff5d9146f8db67d1ea61ca9c0e4ec40/3-aggro.webp)
 
 <p style="text-align:center">The warning starts at <strong style="color:#ffd128">80 %</strong>. Set it from 60 to 95 %.</p>
 
-![Edit mode: click a part of the nameplate to adjust it, drag it to move it](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@4f34223c3fd11738a6d8d56d455e2c1725af7382/4-edit.webp)
+![Color any mob: pick it in the list, its nameplate changes right away](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@ba5324363ff5d9146f8db67d1ea61ca9c0e4ec40/5-mobs.webp)
+
+<p style="text-align:center">In a dungeon, mobs are colored <strong style="color:#ffd128">by group</strong>: bosses, elites, small mobs.</p>
+
+![Edit mode: click a part of the nameplate to adjust it, drag it to move it](https://cdn.jsdelivr.net/gh/Blaeste/PaperPlates@ba5324363ff5d9146f8db67d1ea61ca9c0e4ec40/4-edit.webp)
 
 <p style="text-align:center">No enemy around? <strong style="color:#ffd128">A sample shows up</strong>.</p>
 
