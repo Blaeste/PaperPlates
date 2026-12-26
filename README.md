@@ -25,7 +25,7 @@
 
 All six share the same look: colors, target corners, wide debuffs with time left, attached cast bar. In the Style tab, show the health as a number, a percent, or both.
 
-Every style can show the name, level, health, casts (with a shield when you can't interrupt), enemy mana, your debuffs, quest mobs, combo points, raid markers and elite icons. Your target is always bigger.
+Every style can show the name, level, health, casts (with a shield when you can't interrupt, and the name of whoever interrupted), enemy mana, your debuffs, quest mobs, combo points, raid markers and elite icons. Your target is always bigger.
 
 ## Aggro, from Not My Aggro
 
