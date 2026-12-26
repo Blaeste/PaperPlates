@@ -161,10 +161,11 @@ function SUB.elements(page)
 end
 
 -- Les réglages généraux, plus la portée des plaques : celle-là appartient au jeu, elle n'est pas dans le profil.
-local RANGE = { key = "distance", label = "Portée des plaques (jeu)", kind = "number", min = 20, max = 60, step = 1 }
+-- Mesuré en jeu le 26/12/2026 : Forever accepte d'écrire 60, mais ne montre pas plus de plaques qu'à 41.
+local RANGE = { key = "distance", label = "Portée des plaques (jeu)", kind = "number", min = 20, max = 41, step = 1 }
 local General = setmetatable({}, {
     __index = function(_, key)
-        if key == RANGE.key then return ns.Blizzard:Distance() or RANGE.min end
+        if key == RANGE.key then return math.min(ns.Blizzard:Distance() or RANGE.min, RANGE.max) end
         return A.cfg[key]
     end,
     __newindex = function(_, key, value)

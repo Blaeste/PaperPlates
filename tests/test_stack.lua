@@ -169,7 +169,11 @@ Test("portée du jeu : un curseur dans Avancé, Général ; absent si le jeu ne 
         S.ns.Options:Open("advanced", "health") for _, b in ipairs(S.Buttons(PaperPlatesOptionsFrame)) do if S.Text(b._label or b.label) == "General" then S.UserClick(b) break end end
         local found
         for _, f in ipairs(S.frames) do if f._kind == "FontString" and S.Visible(f) and S.Text(f) == "Nameplate range (game)" then found = f end end
-        eq(found ~= nil, known, "libellé") eq(S.settings[1], nil, "ouvrir n'écrit rien")
+        eq(found ~= nil, known, "libellé")
+        if known then
+            for _, f in ipairs(S.frames) do if f._kind == "Slider" and f._parent == found._parent then eq(f._max, 41) S.UserSlide(f, 30) eq(S.distance, "30") S.UserSlide(f, f._max) eq(S.distance, "41") S.settings = {} end end
+        end
+        eq(S.settings[1], nil, "ouvrir n'écrit rien")
     end
 end)
 

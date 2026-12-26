@@ -3,7 +3,7 @@
 ## 0.4.4
 
 - New: when a cast is interrupted, the red cast bar shows who did it, in their class color. Turn it off in Advanced, cast bar.
-- New: nameplate range slider in Advanced, General. It changes the game's own setting, out of combat.
+- New: nameplate range slider in Advanced, General. It changes the game's own setting, out of combat. 41 is the most the game shows.
 
 ## 0.4.3
 
