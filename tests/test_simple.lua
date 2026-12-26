@@ -83,11 +83,11 @@ Test("sort coupé : le nom de qui l'a fait, en couleur de classe, même secret",
             if order == 1 then go("UNIT_SPELLCAST_INTERRUPTED", by) S.UnitEvent(t, "UNIT_SPELLCAST_STOP")
             else go("UNIT_SPELLCAST_STOP") S.UnitEvent(t, "UNIT_SPELLCAST_INTERRUPTED", by) end
             S.UnitEvent(t, "UNIT_SPELLCAST_FAILED")
-            eq(shown(), "|cfffff468Lia Ombre|r") eq(S.Color(w.cast), "0.67 0.07 0.07") S.Advance(2) eq(S.Visible(w.cast), false)
+            eq(shown(), "|cfffff468Lia Ombre|r") eq(S.Color(w.cast), "0.67 0.07 0.07") eq(S.Color(w.cast.full), "0.30 0.02 0.02", "fond sombre sous le nom") S.Advance(2) eq(S.Visible(w.cast), false)
         end
     end
     go("UNIT_SPELLCAST_INTERRUPTED", "P2") eq(shown(), "Rhuuzak", "familier")
-    go("UNIT_SPELLCAST_INTERRUPTED") eq(shown(), "Interrompu", "personne")
+    go("UNIT_SPELLCAST_INTERRUPTED") eq(shown(), "Interrompu", "personne") eq(S.Color(w.cast.full), "0.67 0.07 0.07")
     go("UNIT_SPELLCAST_INTERRUPTED", "inconnu") eq(shown(), "Interrompu", "inconnu")
     m.channel = { name = "Drain" } S.UnitEvent(t, "UNIT_SPELLCAST_CHANNEL_START") m.channel = nil S.UnitEvent(t, "UNIT_SPELLCAST_CHANNEL_STOP", "P1")
     eq(shown(), "|cfffff468Lia Ombre|r", "canalisé") eq(S.Color(w.cast), "0.67 0.07 0.07")

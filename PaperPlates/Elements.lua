@@ -863,6 +863,7 @@ local function Author(w, by)
     if not ok then class, player = nil, nil end
     if not named or type(name) == "nil" then name = player end
     if type(name) == "nil" then return end
+    w.cast.full:SetVertexColor(0.3, 0.02, 0.02, 1)                 -- rouge sombre : les couleurs de classe s'y lisent (vu en jeu)
     local color
     if type(class) ~= "nil" and C_ClassColor then
         ok, color = pcall(C_ClassColor.GetClassColor, class)
