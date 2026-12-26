@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+
+- New: when a cast is interrupted, the red cast bar shows who did it, in their class color. Turn it off in Advanced, cast bar.
+- New: nameplate range slider in Advanced, General. It changes the game's own setting, out of combat.
+
 ## 0.4.3
 
 - Fixed: in the Zone tab, the sample nameplate now shows the color you pick for the mob, not an aggro warning.

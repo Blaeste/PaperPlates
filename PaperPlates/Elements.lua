@@ -853,6 +853,27 @@ end
 local ENDS = { done = { 0, 0.67, 0, 0 }, cut = { 0.67, 0.07, 0.07, 1 }, fail = { 0.27, 0.27, 0.27, 1 } }
 local WHY = { UNIT_SPELLCAST_INTERRUPTED = "cut", UNIT_SPELLCAST_FAILED = "fail", UNIT_SPELLCAST_STOP = "done", UNIT_SPELLCAST_CHANNEL_STOP = "done" }
 local SAID = { cut = "Interrompu", fail = "Raté" }
+
+-- Qui a coupé le sort : son nom, couleur de sa classe (un familier n'en a pas), à la place de « Interrompu » que la barre rouge dit
+-- déjà. L'identifiant, le nom et la classe peuvent être secrets : rien n'est lu ni gardé, le jeu les écrit.
+local function Author(w, by)
+    if type(by) == "nil" or not w.on.castName or not w.cfg.elements.cast.who then return end
+    local text, named, name = w.castName, pcall(UnitNameFromGUID, by)
+    local ok, _, class, _, _, _, player = pcall(GetPlayerInfoByGUID, by)
+    if not ok then class, player = nil, nil end
+    if not named or type(name) == "nil" then name = player end
+    if type(name) == "nil" then return end
+    local color
+    if type(class) ~= "nil" and C_ClassColor then
+        ok, color = pcall(C_ClassColor.GetClassColor, class)
+        if ok and color then
+            local hexed, hex = pcall(color.GenerateHexColor, color)
+            if hexed and pcall(text.SetFormattedText, text, "|c%s%s|r", hex, name) then return end
+        end
+    end
+    pcall(text.SetText, text, name)
+end
+
 local function End(w, why)
     local bar, c = w.cast, ENDS[why]
     if bar.over and (bar.over == why or why == "done" or bar.over == "cut") then return end
@@ -884,7 +905,8 @@ local function End(w, why)
 end
 
 -- Appelé à chaque événement d'incantation : on redemande au jeu, donc un événement perdu ne laisse rien à l'écran
-function Cast.Update(w, unit, event)
+-- by : qui a coupé le sort, donné par le jeu avec l'événement (nil : personne, ou inconnu)
+function Cast.Update(w, unit, event, by)
     local bar = w.cast
     local ok, name, shown, icon, from, to, locked, flowing, _
     if UnitCastingInfo then
@@ -897,8 +919,10 @@ function Cast.Update(w, unit, event)
         if UnitChannelInfo then ok, name, shown, icon, from, to, _, locked = pcall(UnitChannelInfo, unit) end
         if not ok or type(name) == "nil" then
             local why = WHY[event or false]
+            if event == "UNIT_SPELLCAST_CHANNEL_STOP" and type(by) ~= "nil" then why = "cut" end
             if w.cfg.elements.cast.ending and w.cfg.elements.cast.place == "bar" and bar:IsShown() and (why or bar.over) then
                 if why then End(w, why) end
+                if why == "cut" then Author(w, by) end
             else
                 Stop(w)
             end

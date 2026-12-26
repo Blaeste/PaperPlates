@@ -176,6 +176,19 @@ function B:EnableStacking()
     return false, L["Le jeu a refusé. Règle-le dans ses options, page des plaques."]
 end
 
+-- ---------------------------------------------------------------- portée du jeu
+
+-- Jusqu'où le jeu crée des plaques, en mètres. Comme l'empilement : son réglage, écrit seulement quand le joueur le change.
+local DISTANCE = "nameplateMaxDistance"
+
+-- un nombre, ou nil si le jeu ne le dit pas
+function B:Distance() return tonumber((A.Ask(C_CVar and C_CVar.GetCVar, DISTANCE))) end
+
+-- Le jeu peut refuser ou garder moins : relire Distance() après
+function B:SetDistance(meters)
+    if not InCombatLockdown() and C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar, DISTANCE, tostring(meters)) end
+end
+
 -- ---------------------------------------------------------------- autres addons de plaques
 
 local RIVALS = {

@@ -156,6 +156,23 @@ Test("empilement : déjà actif, inconnu, refusé, en combat", function()
     end
 end)
 
+Test("portée du jeu : lue sans rien écrire, réglée par le joueur, relue après ; rien en combat", function()
+    local S = Sim() S.Login() local B = S.ns.Blizzard
+    eq(B:Distance(), 41) eq(S.settings[1], nil, "rien n'est écrit à la connexion")
+    B:SetDistance(60) eq(B:Distance(), 60) eq(S.settings[1], "nameplateMaxDistance=60") eq(#S.settings, 1) S.settings = {}
+    S.Combat(true) B:SetDistance(30) eq(B:Distance(), 60) eq(S.settings[1], nil, "rien en combat")
+    S = Sim({ distanceMax = 41 }) S.Login() S.ns.Blizzard:SetDistance(60) eq(S.ns.Blizzard:Distance(), 41, "le jeu garde moins") S.settings = {}
+end)
+Test("portée du jeu : un curseur dans Avancé, Général ; absent si le jeu ne la dit pas", function()
+    for _, known in ipairs({ true, false }) do
+        local S = open({ locale = "enUS" }) if not known then S.distance = false end
+        S.ns.Options:Open("advanced", "health") for _, b in ipairs(S.Buttons(PaperPlatesOptionsFrame)) do if S.Text(b._label or b.label) == "General" then S.UserClick(b) break end end
+        local found
+        for _, f in ipairs(S.frames) do if f._kind == "FontString" and S.Visible(f) and S.Text(f) == "Nameplate range (game)" then found = f end end
+        eq(found ~= nil, known, "libellé") eq(S.settings[1], nil, "ouvrir n'écrit rien")
+    end
+end)
+
 Test("base 0.2.0 : les parties déplacées suivent, sauf celles que le joueur a réglées", function()
     local S = Sim() S.Login()
     local cfg = S.ns.Styles:Old("column")

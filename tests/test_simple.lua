@@ -72,6 +72,34 @@ Test("sort : réussi, interrompu, raté ; un autre coupe la fin du premier", fun
     m.cast = nil S.UnitEvent(t, "UNIT_SPELLCAST_STOP") S.Remove(t) local t2 = S.Add({ name = "B" }) eq(S.Visible(S.W(t2).cast), false) S.Advance(1) eq(S.errors[1], nil)
 end)
 
+Test("sort coupé : le nom de qui l'a fait, en couleur de classe, même secret", function()
+    local S = start()
+    local m = { name = "A" } local t = S.Add(m) local w = S.W(t)
+    S.people = { P1 = { name = "Lia Ombre", class = "ROGUE" }, P2 = { name = "Rhuuzak" } }
+    local function shown() return tostring(S.Reveal(w.castName._text)) end
+    local function go(...) m.cast = { name = "Soin" } S.UnitEvent(t, "UNIT_SPELLCAST_START") m.cast = nil S.UnitEvent(t, ...) end
+    for _, order in ipairs({ 1, 2 }) do
+        for _, by in ipairs({ "P1", S.Secret("P1") }) do
+            if order == 1 then go("UNIT_SPELLCAST_INTERRUPTED", by) S.UnitEvent(t, "UNIT_SPELLCAST_STOP")
+            else go("UNIT_SPELLCAST_STOP") S.UnitEvent(t, "UNIT_SPELLCAST_INTERRUPTED", by) end
+            S.UnitEvent(t, "UNIT_SPELLCAST_FAILED")
+            eq(shown(), "|cfffff468Lia Ombre|r") eq(S.Color(w.cast), "0.67 0.07 0.07") S.Advance(2) eq(S.Visible(w.cast), false)
+        end
+    end
+    go("UNIT_SPELLCAST_INTERRUPTED", "P2") eq(shown(), "Rhuuzak", "familier")
+    go("UNIT_SPELLCAST_INTERRUPTED") eq(shown(), "Interrompu", "personne")
+    go("UNIT_SPELLCAST_INTERRUPTED", "inconnu") eq(shown(), "Interrompu", "inconnu")
+    m.channel = { name = "Drain" } S.UnitEvent(t, "UNIT_SPELLCAST_CHANNEL_START") m.channel = nil S.UnitEvent(t, "UNIT_SPELLCAST_CHANNEL_STOP", "P1")
+    eq(shown(), "|cfffff468Lia Ombre|r", "canalisé") eq(S.Color(w.cast), "0.67 0.07 0.07")
+    m.cast = { name = "Éclair" } S.UnitEvent(t, "UNIT_SPELLCAST_START") eq(shown(), "Éclair")
+    S.A.cfg.elements.cast.who = false go("UNIT_SPELLCAST_INTERRUPTED", "P1") eq(shown(), "Interrompu", "option coupée")
+end)
+Test("sort coupé : un client sans ces fonctions garde « Interrompu »", function()
+    local S = start({ absent = { UnitNameFromGUID = true, GetPlayerInfoByGUID = true, ["C_ClassColor.GetClassColor"] = true } })
+    local m = { name = "A", cast = { name = "Soin" } } local t = S.Add(m) S.allowMissing.UnitNameFromGUID, S.allowMissing.GetPlayerInfoByGUID, S.allowMissing.C_ClassColor = true, true, true
+    m.cast = nil S.UnitEvent(t, "UNIT_SPELLCAST_INTERRUPTED", "P1") eq(S.Text(S.W(t).castName), "Interrompu")
+end)
+
 local function auras(n, more)
     local out = {}
     for i = 1, n do out[i] = { id = i, icon = i, stacks = i, dur = 200 } for k, v in pairs(more or {}) do out[i][k] = v end end

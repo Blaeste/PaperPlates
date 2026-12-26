@@ -996,7 +996,7 @@ S.ALL = ALL
 local function api(name, fn, flags)
     if OPT.absent[name] then return end
     ALL[#ALL + 1] = name
-    local takesSecret = flags == "!"
+    local takesSecret = flags == "!" or flags == "clair!"
     local wrapped = function(a, b, c, d, e)
         enter()
         if depth == 1 then
@@ -1005,7 +1005,7 @@ local function api(name, fn, flags)
         end
         if OPT.broken[name] then fail("fonction fautive : " .. name) end
         if not takesSecret and (isSecret(a) or isSecret(b) or isSecret(c)) then fail(name .. " n'accepte pas de valeur secrète") end
-        if (OPT.allSecret and flags ~= "clair") or OPT.secretAPI[name] then
+        if (OPT.allSecret and flags ~= "clair" and flags ~= "clair!") or OPT.secretAPI[name] then
             local v = { fn(a, b, c, d, e) }
             for i = 1, 12 do v[i] = maybe(v[i], true) end
             return leave(unpack(v, 1, 12))
@@ -1125,6 +1125,17 @@ api("UnitClass", function(u)
     local m = U(u)
     if m then return maybe(m.class or "WARRIOR", hid(m)), maybe(m.class or "WARRIOR", hid(m)), maybe(1, hid(m)) end
 end)
+-- S.people[guid] = { name, class } ; sans classe : un familier
+S.people = {}
+api("UnitNameFromGUID", function(guid) local p = S.people[Reveal(guid)] if p then return maybe(p.name, isSecret(guid)) end end, "!")
+api("GetPlayerInfoByGUID", function(guid)
+    local p, s = S.people[Reveal(guid)], isSecret(guid)
+    if p and p.class then return maybe(p.class, s), maybe(p.class, s), "Humain", "Human", 2, maybe(p.name, s), "" end
+end, "!")
+api("C_ClassColor.GetClassColor", function(class)
+    local hex = ({ MAGE = "ff3fc7eb", ROGUE = "fffff468" })[Reveal(class)]
+    return hex and { GenerateHexColor = function() return maybe(hex, isSecret(class)) end } or nil
+end, "clair!")
 api("UnitSex", function(u) local m = U(u); if m then return maybe(2, hid(m)) end end)
 api("UnitLevel", function(u) local m = U(u); return m and (m.level or 20) or 0 end)
 api("UnitEffectiveLevel", function(u) local m = U(u); return m and (m.level or 20) or 0 end)
@@ -1367,7 +1378,12 @@ local function setting(name)
     return f
 end
 api("GetCVar", function() return "1" end, "clair") api("GetCVarBool", function() return true end, "clair")
-api("C_CVar.GetCVar", function() return "1" end, "clair") api("C_CVar.GetCVarBool", function() return true end, "clair")
+-- portée des plaques : S.distance, plafonnée par le jeu à S.distanceMax ; l'écriture est notée comme les autres
+S.distance, S.distanceMax = OPT.distance or "41", OPT.distanceMax or 60
+api("C_CVar.GetCVar", function(name)
+    if name == "nameplateMaxDistance" then return S.distance or nil end
+    return "1"
+end, "clair") api("C_CVar.GetCVarBool", function() return true end, "clair")
 -- empilement : un bit par camp ; l'addon ne l'écrit que sur un clic, et le test vide alors S.settings
 S.stacking = OPT.stacking or { true, false }
 api("C_CVar.GetCVarBitfield", function(name, i)
@@ -1382,6 +1398,12 @@ G.C_CVar.SetCVarBitfield = function(name, i, on)
     return true
 end
 simFuncs[G.C_CVar.SetCVarBitfield] = true
+G.C_CVar.SetCVar = function(name, value)
+    if not S.game then S.settings[#S.settings + 1] = name .. "=" .. tostring(value) end
+    if name == "nameplateMaxDistance" then S.distance = tostring(math.min(tonumber(value), S.distanceMax)) end
+    return true
+end
+simFuncs[G.C_CVar.SetCVar] = true
 for _, name in ipairs({ "SetCVar", "ConsoleExec" }) do def(name, setting(name)) end
 -- toute fonction qui n'est pas une lecture, même inconnue du faux client
 local function writable(space)
@@ -1560,7 +1582,7 @@ end
 S.Fire = dispatch
 function S.UnitEvent(token, event, ...)
     if event:find("^UNIT_SPELLCAST") and not event:find("INTERRUPTIBLE") then
-        dispatch(event, token, maybe("Cast-1", true), maybe(133, true))
+        dispatch(event, token, maybe("Cast-1", true), maybe(133, true), ...)      -- ... : qui l'a coupé
     else
         dispatch(event, token, ...)
     end

@@ -146,8 +146,8 @@ local function Identify(w)
     Plate:Recolor(w)
 end
 
--- Écouté par chaque plaque pour SON unité seulement ; `self` est w
-local function OnUnitEvent(w, event)
+-- Écouté par chaque plaque pour SON unité seulement ; `self` est w. by : qui a coupé un sort (peut être secret : passé tel quel)
+local function OnUnitEvent(w, event, _, _, _, by)
     local unit = w.unit
     if not unit then return end
     if event == "UNIT_AURA" then
@@ -159,7 +159,9 @@ local function OnUnitEvent(w, event)
         return
     end
     local el = Plate.BY_EVENT[event]
-    if el and w.on[el.key] then el.Update(w, unit, el.told and event or nil) end
+    if el and w.on[el.key] then 
+        if el.told then el.Update(w, unit, event, by) else el.Update(w, unit) end
+    end
     if event == "UNIT_FLAGS" or event == "UNIT_FACTION" then
         Engine:Evaluate(unit)
     elseif event == "UNIT_LEVEL" or event == "UNIT_CLASSIFICATION_CHANGED" or event == "UNIT_NAME_UPDATE"

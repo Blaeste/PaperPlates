@@ -119,6 +119,8 @@ Test("tous les onglets, tous les boutons", function()
     end
     eq(clicks > 200, true, "boutons trouvés : " .. clicks)
     S.Advance(1)
+    -- la portée des plaques est un réglage du jeu, que ce curseur a le droit d'écrire ; rien d'autre
+    for i = #S.settings, 1, -1 do if S.settings[i]:find("^nameplateMaxDistance=") then table.remove(S.settings, i) end end
 end)
 
 Test("panneau de mob : couleur, autre couleur annulée, enlever ; rien en donjon", function()

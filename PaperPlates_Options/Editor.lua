@@ -160,10 +160,28 @@ function SUB.elements(page)
     end
 end
 
+-- Les réglages généraux, plus la portée des plaques : celle-là appartient au jeu, elle n'est pas dans le profil.
+local RANGE = { key = "distance", label = "Portée des plaques (jeu)", kind = "number", min = 20, max = 60, step = 1 }
+local General = setmetatable({}, {
+    __index = function(_, key)
+        if key == RANGE.key then return ns.Blizzard:Distance() or RANGE.min end
+        return A.cfg[key]
+    end,
+    __newindex = function(_, key, value)
+        if key == RANGE.key then ns.Blizzard:SetDistance(value) else A.cfg[key] = value end
+    end,
+})
+local function GeneralFields()
+    local fields = {}
+    for i, field in ipairs(SCHEMA.global) do fields[i] = field end
+    if ns.Blizzard:Distance() then fields[#fields + 1] = RANGE end
+    return fields
+end
+
 function SUB.global(page)
     local preview = O.NewPreview(page, O.INNER, STAGE)
     preview:SetPoint("TOPLEFT", PAD, 0)
-    local form = O.Form(page, SCHEMA.global, function() return A.cfg end, O.INNER, 2)
+    local form = O.Form(page, GeneralFields(), function() return General end, O.INNER, 2)
     form:SetPoint("TOPLEFT", PAD, -STAGE - 14)
     local rule = Kit.Rule(page)
     rule:SetPoint("TOPLEFT", form, "BOTTOMLEFT", 0, -8)
